@@ -578,7 +578,8 @@ export function buildTripList(db, trip, today = todayLocal()) {
       needed,
       override,
       display: override ? formatAmount(override.amount, override.unit) : needed.map(n => formatAmount(n.amount, n.unit)).join(' + '),
-      state: ti?.state ?? (product.is_staple ? 'have' : 'open'),
+      // Grundvorrat gilt als vorrätig – außer jemand hat ihn ausdrücklich auf die Liste geschrieben
+      state: ti?.state ?? (product.is_staple && !line.sources.some(s => s.type === 'manual') ? 'have' : 'open'),
       updatedBy: ti?.updated_by_name ?? null,
       isNew: line.sources.some(s => s.isNew),
       buyFrom: line.buyFrom,

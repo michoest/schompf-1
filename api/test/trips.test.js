@@ -222,6 +222,12 @@ test('Grundvorrat ist vorab vorrätig, Mengen-Override wird angezeigt', () => {
   assert.deepEqual(ghetti.needed, [{ amount: 250, unit: 'g' }], 'berechneter Bedarf bleibt sichtbar');
 });
 
+test('Grundvorrat von Hand auf die Liste geschrieben steht offen da', () => {
+  const t = trip();
+  addFreeItem(db, { tripId: t.id, text: 'Salz' });
+  assert.equal(line(buildTripList(db, t), 'Salz').state, 'open');
+});
+
 test('Laden: Warengruppe, Ausweichladen, feste Ausnahme', () => {
   meal('2026-10-14', ids.nese);
   const t = trip();
