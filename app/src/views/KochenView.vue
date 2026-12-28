@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
+import { keepInView } from '@/utils/scroll'
 import { useAppStore, useDataStore } from '@/stores'
 import { useLiveStore } from '@/stores/live'
 import { today, addDays, longDate, shortDate, formatNumber, includedOptionalIds } from '@/utils/format'
@@ -24,7 +25,10 @@ async function load() {
     meals.value = await api.meals(days.value[0], days.value.at(-1))
   } catch (e) { appStore.showError(e) }
 }
-function showEarlier() { before.value += STEP; load() }
+function showEarlier() {
+  const first = document.getElementById(`koch-${days.value[0]}`)
+  keepInView(first, () => { before.value += STEP; return load() })
+}
 function showLater() { after.value += STEP; load() }
 const isPast = date => date < today()
 
@@ -84,7 +88,7 @@ async function setPrepared(m, prepared, releaseNeeds) {
   <div>
     <v-btn block variant="text" prepend-icon="mdi-chevron-up" class="mb-2 text-medium-emphasis" @click="showEarlier">Frühere Tage</v-btn>
 
-    <div v-for="date in days" :key="date" class="mb-4" :class="{ past: isPast(date) }">
+    <div v-for="date in days" :id="`koch-${date}`" :key="date" class="mb-4" :class="{ past: isPast(date) }">
       <div class="d-flex align-baseline mb-2" :class="{ 'text-medium-emphasis': date !== today() }">
         <span class="text-h6">{{ longDate(date) }}</span>
         <!-- Datum nur neben Gestern/Heute/Morgen – sonst steht es schon im Namen -->

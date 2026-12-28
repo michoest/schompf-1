@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
+import { keepInView } from '@/utils/scroll'
 import { useAppStore, useDataStore } from '@/stores'
 import { useLiveStore } from '@/stores/live'
 import { addDays, today, mondayOf, longDate, shortDate, formatNumber, planCoverage } from '@/utils/format'
@@ -107,7 +108,11 @@ function openMeal(meal) {
   editMeal.value = meal
   dialog.value = true
 }
-function earlier() { from.value = addDays(from.value, -7); load() }
+// frühere Tage erscheinen oberhalb – der bisher oberste Tag bleibt, wo er ist
+function earlier() {
+  const first = document.getElementById(`day-${from.value}`)
+  keepInView(first, () => { from.value = addDays(from.value, -7); return load() })
+}
 function later() { to.value = addDays(to.value, 7); load() }
 
 // klare Symbole statt langer Namen (Name als Tooltip und im leeren Feld)

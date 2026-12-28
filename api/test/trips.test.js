@@ -411,3 +411,21 @@ test('Neuer Einkauf übernimmt offene freie Artikel des abgeschlossenen Einkaufs
   assert.deepEqual(buildTripList(db, neu).freeItems.map(f => f.text), ['Regano']);
   assert.deepEqual(buildTripList(db, getTripFresh(alt.id)).freeItems.map(f => f.text), ['Brezeln']);
 });
+
+test('Freier Artikel lässt sich bearbeiten: Text, Menge, Einheit', () => {
+  const t = trip();
+  const free = addFreeItem(db, { tripId: t.id, text: 'Hannisbeers' });
+  updateFreeItem(db, free.id, { text: 'Rote Hannisbeers', amount: '2', unit: 'Stück' });
+  let f = buildTripList(db, t).freeItems[0];
+  assert.deepEqual([f.text, f.amount, f.unit, f.display], ['Rote Hannisbeers', 2, 'Stück', '2']);
+  updateFreeItem(db, free.id, { amount: 500, unit: 'g' });
+  f = buildTripList(db, t).freeItems[0];
+  assert.equal(f.display, '500 g');
+  updateFreeItem(db, free.id, { amount: null });
+  f = buildTripList(db, t).freeItems[0];
+  assert.deepEqual([f.amount, f.unit, f.display], [null, null, '']);
+  assert.throws(() => updateFreeItem(db, free.id, { text: '  ' }), /Text fehlt/);
+  assert.throws(() => updateFreeItem(db, free.id, { amount: 1, unit: 'Eimer' }), /unbekannt/);
+  updateFreeItem(db, free.id, { state: 'in_cart' });
+  assert.equal(buildTripList(db, t).freeItems[0].text, 'Rote Hannisbeers', 'Abhaken lässt Text stehen');
+});

@@ -426,9 +426,24 @@ export function updateFreeItem(db, id, input) {
   // Einsortieren (nur Artikel auf der Einkaufsliste; bei Merklisten-Einträgen ist der Laden die Merkliste)
   const place = item.trip_id && 'storeId' in input ? checkPlace(db, input.storeId, input.sectionId, errors)
     : { storeId: item.store_id, sectionId: item.section_id };
+  // Bearbeiten: Text, Menge, Einheit (bleibt ein freier Artikel – kein neues Zuordnen zu Produkten)
+  const text = 'text' in input ? String(input.text ?? '').trim() : item.text;
+  if (!text) errors.push('Text fehlt');
+  let amount = 'amount' in input ? input.amount : item.amount;
+  let unit = 'unit' in input ? input.unit : item.unit;
+  if (amount != null && amount !== '') {
+    amount = Number(amount);
+    if (!(amount > 0)) errors.push('Menge muss größer als 0 sein');
+    unit = normalizeUnit(unit ?? 'Stück');
+    if (!unit) errors.push(`Einheit „${input.unit}“ unbekannt`);
+  } else {
+    amount = null;
+    unit = null;
+  }
   if (errors.length) throw new ValidationError(errors);
   const doneAt = state === 'open' ? null : (item.done_at ?? now());
-  db.prepare('UPDATE free_items SET state = ?, done_at = ?, store_id = ?, section_id = ? WHERE id = ?').run(state, doneAt, place.storeId, place.sectionId, id);
+  db.prepare('UPDATE free_items SET state = ?, done_at = ?, store_id = ?, section_id = ?, text = ?, amount = ?, unit = ? WHERE id = ?')
+    .run(state, doneAt, place.storeId, place.sectionId, text, amount, unit, id);
   return db.prepare('SELECT * FROM free_items WHERE id = ?').get(id);
 }
 

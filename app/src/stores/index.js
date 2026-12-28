@@ -3,10 +3,11 @@ import { ref, computed } from 'vue'
 import api, { setToken, hasToken } from '@/services/api'
 
 export const useAppStore = defineStore('app', () => {
-  const snackbar = ref({ show: false, message: '', color: 'success' })
+  const snackbar = ref({ show: false, message: '', color: 'success', action: null, timeout: 3500 })
 
-  function showSnackbar(message, color = 'success') {
-    snackbar.value = { show: true, message, color }
+  /** Hinweis oben; optional mit Aktion (z.B. { label: 'Rückgängig', run }) – dann bleibt er 5 s stehen. */
+  function showSnackbar(message, color = 'success', action = null) {
+    snackbar.value = { show: true, message, color, action, timeout: action ? 5000 : 3500 }
   }
   function hideSnackbar() {
     snackbar.value.show = false

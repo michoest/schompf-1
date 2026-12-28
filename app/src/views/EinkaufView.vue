@@ -4,7 +4,7 @@ import Sortable from 'sortablejs'
 import api from '@/services/api'
 import { useAppStore, useDataStore } from '@/stores'
 import { useLiveStore } from '@/stores/live'
-import { shortDate, formatAmount, parseNumber, planCoverage } from '@/utils/format'
+import { shortDate, formatAmount, formatNumber, parseNumber, planCoverage } from '@/utils/format'
 import TripDialog from '@/components/TripDialog.vue'
 
 const appStore = useAppStore()
@@ -167,20 +167,51 @@ function toggleDone(key) {
 function tapPantry(item) {
   setItem(item, { state: item.state === 'open' ? 'have' : 'open' })
 }
-function tapShop(item) {
-  if (item.state !== 'in_cart') {
+async function tapShop(item) {
+  const checking = item.state !== 'in_cart'
+  if (checking) {
     recent.value = new Set(recent.value).add(item.key)
     setTimeout(() => { const next = new Set(recent.value); next.delete(item.key); recent.value = next }, 500)
   }
-  if (item.isFree) return setFree(item, item.state === 'in_cart' ? 'open' : 'in_cart')
-  setItem(item, { state: item.state === 'in_cart' ? 'open' : 'in_cart' })
+  const state = checking ? 'in_cart' : 'open'
+  if (item.isFree) await setFree(item, state)
+  else await setItem(item, { state })
+  // Abhaken rückgängig machen, ohne den Artikel unter „im Wagen“ suchen zu müssen
+  if (checking && item.state === 'in_cart') {
+    appStore.showSnackbar(`${item.name} im Wagen`, 'success', { label: 'Rückgängig', run: () => undoCheck(item.key) })
+  }
+}
+async function undoCheck(key) {
+  const item = itemByKey(key)
+  if (!item || item.state !== 'in_cart') return
+  if (item.isFree) await setFree(item, 'open')
+  else await setItem(item, { state: 'open' })
 }
 
+const freeText = ref('')
 function openSheet(item) {
   selected.value = item
-  amountInput.value = ''
-  unitInput.value = item.override?.unit ?? item.needed?.find(n => n.amount != null)?.unit ?? 'Stück'
+  if (item.isFree) {
+    freeText.value = item.text
+    amountInput.value = item.amount == null ? '' : formatNumber(item.amount)
+    unitInput.value = item.unit ?? 'Stück'
+  } else {
+    amountInput.value = ''
+    unitInput.value = item.override?.unit ?? item.needed?.find(n => n.amount != null)?.unit ?? 'Stück'
+  }
   sheet.value = true
+}
+async function saveFree() {
+  const item = selected.value
+  const text = freeText.value.trim()
+  if (!text) return appStore.showSnackbar('Text eingeben', 'warning')
+  const amount = amountInput.value.trim() === '' ? null : parseNumber(amountInput.value)
+  if (amount != null && !(amount > 0)) return appStore.showSnackbar('Menge prüfen', 'warning')
+  sheet.value = false
+  try {
+    await api.updateFreeItem(item.id, { text, amount, unit: amount == null ? null : unitInput.value })
+    await load()
+  } catch (e) { appStore.showError(e) }
 }
 async function sheetAction(changes) {
   const item = selected.value
@@ -377,7 +408,7 @@ const sourceLabel = s => s.type === 'manual'
 
     <!-- Einkaufen -->
     <template v-else>
-      <p class="text-caption text-medium-emphasis mb-2 px-1">Antippen = im Wagen · lange drücken und ziehen = heute woanders</p>
+      <p class="text-caption text-medium-emphasis mb-2 px-1">Kreis = im Wagen · Eintrag = Details · lange drücken und ziehen = heute woanders</p>
       <section v-for="store in shopStores" :key="store.key" class="store-card" :class="{ finished: store.finished }">
         <button class="store-head" @click="toggleStore(store)">
           <span class="store-dot" :style="{ background: store.color ?? 'rgba(var(--v-theme-on-surface), 0.3)' }" />
@@ -393,15 +424,14 @@ const sourceLabel = s => s.type === 'manual'
           <template v-for="section in store.sections" :key="section.key">
             <div v-if="section.name && section.visible.length" class="section-name">{{ section.name }}</div>
             <div class="rows" data-drop :data-store="section.storeId ?? ''" :data-section="section.sectionId ?? ''">
-              <div v-for="item in section.visible" :key="item.key" :data-key="item.key" class="row" :class="{ checked: item.state === 'in_cart' }" @click="tapShop(item)">
-                <span class="check"><v-icon :icon="item.state === 'in_cart' ? 'mdi-check-circle' : 'mdi-circle-outline'" :color="item.state === 'in_cart' ? 'primary' : undefined" size="24" /></span>
+              <div v-for="item in section.visible" :key="item.key" :data-key="item.key" class="row" :class="{ checked: item.state === 'in_cart' }" @click="openSheet(item)">
+                <button class="check" :aria-label="item.state === 'in_cart' ? 'Doch nicht im Wagen' : 'In den Wagen'" @click.stop="tapShop(item)"><v-icon :icon="item.state === 'in_cart' ? 'mdi-check-circle' : 'mdi-circle-outline'" :color="item.state === 'in_cart' ? 'primary' : undefined" size="24" /></button>
                 <div class="row-main">
                   <div class="row-name">{{ item.name }}<span v-if="item.isNew" class="tag">neu</span></div>
                   <div v-if="item.movedToday" class="row-sub">heute hier · sonst {{ placeLabel(item.homeStoreId, item.homeSectionId) }}</div>
                   <div v-else-if="item.useFallback" class="row-sub">statt {{ preferredName(item) }}</div>
                 </div>
                 <span class="row-amount">{{ item.display }}</span>
-                <button class="row-more" aria-label="Details" @click.stop="openSheet(item)"><v-icon icon="mdi-dots-horizontal" size="20" /></button>
               </div>
             </div>
           </template>
@@ -421,8 +451,8 @@ const sourceLabel = s => s.type === 'manual'
               <v-icon :icon="store.doneOpen ? 'mdi-chevron-up' : 'mdi-cart-check'" size="18" class="mr-2" />{{ store.done.length }} im Wagen
             </button>
             <div v-if="store.doneOpen">
-              <div v-for="item in store.done" :key="item.key" class="row checked" @click="tapShop(item)">
-                <span class="check"><v-icon icon="mdi-check-circle" color="primary" size="24" /></span>
+              <div v-for="item in store.done" :key="item.key" class="row checked" @click="openSheet(item)">
+                <button class="check" aria-label="Doch nicht im Wagen" @click.stop="tapShop(item)"><v-icon icon="mdi-check-circle" color="primary" size="24" /></button>
                 <div class="row-main"><div class="row-name">{{ item.name }}</div></div>
                 <span class="row-amount">{{ item.display }}</span>
               </div>
@@ -437,8 +467,8 @@ const sourceLabel = s => s.type === 'manual'
           <span class="store-name">Später kaufen</span>
         </div>
         <div class="store-body">
-          <div v-for="item in laterItems" :key="item.key" class="row" :class="{ checked: item.state !== 'open' }" @click="tapShop(item)">
-            <span class="check"><v-icon :icon="item.state === 'in_cart' ? 'mdi-check-circle' : 'mdi-circle-outline'" size="24" /></span>
+          <div v-for="item in laterItems" :key="item.key" class="row" :class="{ checked: item.state !== 'open' }" @click="openSheet(item)">
+            <button class="check" aria-label="In den Wagen" @click.stop="tapShop(item)"><v-icon :icon="item.state === 'in_cart' ? 'mdi-check-circle' : 'mdi-circle-outline'" size="24" /></button>
             <div class="row-main">
               <div class="row-name">{{ item.name }}</div>
               <div class="row-sub">ab {{ shortDate(item.buyFrom) }} · {{ item.store?.name }}</div>
@@ -477,12 +507,12 @@ const sourceLabel = s => s.type === 'manual'
       <div class="quick-bar" :class="{ reminder: quickTarget !== 'trip' }">
         <v-combobox v-model="quickText" v-model:search="quickSearch" :items="(quickSearch ?? '').trim().length >= 2 ? productNames : []" :placeholder="quickTarget === 'trip' ? 'Artikel hinzufügen …' : 'Für die Merkliste …'"
           menu-icon="" variant="plain" density="compact" hide-details hide-no-data class="quick-input" @keydown.enter="quickAdd" />
-        <v-menu location="top end">
+        <v-menu location="top end" scroll-strategy="block">
           <template #activator="{ props }">
             <v-btn v-bind="props" :icon="quickTarget === 'trip' ? 'mdi-bookmark-outline' : 'mdi-bookmark'" size="small" variant="text"
               :color="quickTarget === 'trip' ? undefined : 'orange-darken-2'" class="text-medium-emphasis" aria-label="Ziel wählen" />
           </template>
-          <v-list density="compact">
+          <v-list density="compact" class="target-list">
             <v-list-subheader>Hinzufügen zu</v-list-subheader>
             <v-list-item v-for="t in quickTargets" :key="t.value" :title="t.title" :subtitle="t.subtitle" :active="quickTarget === t.value"
               :prepend-icon="t.value === 'trip' ? 'mdi-cart-outline' : 'mdi-bookmark-outline'" @click="quickTarget = t.value" />
@@ -521,6 +551,16 @@ const sourceLabel = s => s.type === 'manual'
             <v-btn v-if="selected.override" variant="text" size="small" @click="sheetAction({ amount: null })">Plan</v-btn>
           </div>
         </template>
+
+        <div v-else class="sheet-block">
+          <v-text-field v-model="freeText" placeholder="Artikel" density="compact" hide-details class="mb-2" />
+          <div class="d-flex align-center ga-2">
+            <v-text-field v-model="amountInput" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="max-width: 100px" />
+            <v-select v-model="unitInput" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 130px" />
+            <v-spacer />
+            <v-btn variant="tonal" color="primary" @click="saveFree">Speichern</v-btn>
+          </div>
+        </div>
 
         <div class="sheet-actions">
           <template v-if="!selected.isFree">
@@ -621,11 +661,14 @@ const sourceLabel = s => s.type === 'manual'
 .rows { min-height: 6px; }
 .row { display: flex; align-items: center; gap: 12px; padding: 9px 8px 9px 14px; min-height: 52px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background 0.15s; }
 .row:active { background: rgba(var(--v-theme-primary), 0.05); }
-.check { display: flex; color: rgba(var(--v-theme-on-surface), 0.35); }
+.check { display: flex; align-items: center; justify-content: center; margin: -10px -6px -10px -10px; padding: 10px; min-width: 44px; min-height: 44px;
+  border: 0; background: none; border-radius: 50%; cursor: pointer; color: rgba(var(--v-theme-on-surface), 0.35); }
+.check:active { background: rgba(var(--v-theme-primary), 0.1); }
 .row-main { flex: 1; min-width: 0; }
 .row-name { font-size: 1rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { font-size: 0.78rem; color: rgb(var(--v-theme-warning)); margin-top: 1px; }
 .row-amount { font-size: 0.9rem; color: rgba(var(--v-theme-on-surface), 0.55); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.target-list { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .row-more { display: flex; padding: 6px; border: 0; background: none; border-radius: 50%; color: rgba(var(--v-theme-on-surface), 0.35); cursor: pointer; }
 .row.checked .row-name { text-decoration: line-through; color: rgba(var(--v-theme-on-surface), 0.4); }
 .row.checked .row-amount { opacity: 0.5; }

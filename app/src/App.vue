@@ -104,10 +104,11 @@ onUnmounted(() => {
     </v-bottom-navigation>
 
 
-    <v-snackbar v-model="appStore.snackbar.show" :color="appStore.snackbar.color" :timeout="3500" location="top">
+    <v-snackbar v-model="appStore.snackbar.show" :color="appStore.snackbar.color" :timeout="appStore.snackbar.timeout" location="top">
       {{ appStore.snackbar.message }}
       <template #actions>
-        <v-btn variant="text" @click="appStore.hideSnackbar()">OK</v-btn>
+        <v-btn v-if="appStore.snackbar.action" variant="text" class="font-weight-bold" @click="appStore.hideSnackbar(); appStore.snackbar.action.run()">{{ appStore.snackbar.action.label }}</v-btn>
+        <v-btn v-else variant="text" @click="appStore.hideSnackbar()">OK</v-btn>
       </template>
     </v-snackbar>
   </v-app>
