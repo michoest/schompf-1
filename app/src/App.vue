@@ -117,7 +117,7 @@ onUnmounted(() => {
 <style>
 .safe-area-bg {
   position: fixed; top: 0; left: 0; right: 0;
-  height: env(safe-area-inset-top);
+  height: var(--top-inset);
   background-color: #2563EB;
   background-image: linear-gradient(120deg, #2563EB 0%, #4F46E5 100%);
   z-index: 1000;
@@ -127,12 +127,14 @@ onUnmounted(() => {
 .app-background { background: linear-gradient(180deg, #F4F7FE 0%, #ECF1FB 100%); min-height: 100vh; }
 .bottom-nav { background: rgba(255, 255, 255, 0.92) !important; backdrop-filter: blur(12px); box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.06) !important; }
 .v-card { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(37, 99, 235, 0.04) !important; }
-.safe-area-top { padding-top: env(safe-area-inset-top) !important; }
+/* Titel etwas unterhalb des weichen Rands von iOS (nur wo es eine Statusleiste gibt) */
+:root { --top-inset: calc(env(safe-area-inset-top) * 1.2); }
+.safe-area-top { padding-top: var(--top-inset) !important; }
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom) !important;
   height: calc(56px + env(safe-area-inset-bottom)) !important;
 }
-.main-mobile { padding-top: calc(56px + env(safe-area-inset-top)) !important; }
+.main-mobile { padding-top: calc(56px + var(--top-inset)) !important; }
 .container-mobile { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
 .page { max-width: 900px; }
 </style>

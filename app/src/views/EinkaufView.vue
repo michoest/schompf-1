@@ -56,6 +56,8 @@ const storeInfo = id => {
   const i = data.stores.findIndex(s => s.id === id)
   return i < 0 ? null : { ...data.stores[i], sort: i }
 }
+// Merkliste („bei Gelegenheit“): verhält sich wie ein freier Artikel, nur ohne Einsortieren
+function asReminder(r) { return { ...r, isFree: true, isReminder: true, name: r.text, key: r.id } }
 const shopStores = computed(() => {
   const stores = new Map()
   const storeEntry = store => {
@@ -78,7 +80,7 @@ const shopStores = computed(() => {
     const section = index >= 0 ? { ...store.sections[index], sort: index } : null
     sectionEntry(storeEntry(store), section).items.push({ ...free, isFree: true, name: free.text, key: free.id })
   }
-  for (const reminder of list.value?.reminders ?? []) storeEntry(storeInfo(reminder.storeId)).reminders.push(reminder)
+  for (const reminder of list.value?.reminders ?? []) storeEntry(storeInfo(reminder.storeId)).reminders.push(asReminder(reminder))
 
   return [...stores.values()].sort((a, b) => a.sort - b.sort).map(store => {
     const sections = [...store.sections.values()].sort((a, b) => a.sort - b.sort).map(sec => ({
@@ -178,7 +180,7 @@ async function tapShop(item) {
   else await setItem(item, { state })
   // Abhaken rückgängig machen, ohne den Artikel unter „im Wagen“ suchen zu müssen
   if (checking && item.state === 'in_cart') {
-    appStore.showSnackbar(`${item.name} im Wagen`, 'success', { label: 'Rückgängig', run: () => undoCheck(item.key) })
+    appStore.showSnackbar(`${item.name} ${item.isReminder ? 'erledigt' : 'im Wagen'}`, 'success', { label: 'Rückgängig', run: () => undoCheck(item.key) })
   }
 }
 async function undoCheck(key) {
@@ -264,6 +266,7 @@ const placeLabel = (storeId, sectionId) => {
 // Ziehen (lange drücken) zwischen sichtbaren Abschnitten
 const itemByKey = key => nowItems.value.find(i => i.key === key)
   ?? (list.value?.freeItems ?? []).map(f => ({ ...f, isFree: true, name: f.text, key: f.id })).find(f => f.key === key)
+  ?? (list.value?.reminders ?? []).map(asReminder).find(r => r.key === key)
 let sortables = []
 function setupDrag() {
   sortables.forEach(x => x.destroy())
@@ -438,11 +441,10 @@ const sourceLabel = s => s.type === 'manual'
 
           <template v-if="store.reminders.length">
             <div class="section-name">Bei Gelegenheit</div>
-            <div v-for="r in store.reminders" :key="r.id" class="row" :class="{ checked: r.state !== 'open' }" @click="setFree(r, r.state === 'open' ? 'in_cart' : 'open')">
-              <span class="check"><v-icon :icon="r.state === 'open' ? 'mdi-bookmark-outline' : 'mdi-bookmark-check'" :color="r.state === 'open' ? undefined : 'primary'" size="22" /></span>
+            <div v-for="r in store.reminders" :key="r.id" class="row" :class="{ checked: r.state !== 'open' }" @click="openSheet(r)">
+              <button class="check" :aria-label="r.state === 'open' ? 'Erledigt' : 'Doch nicht erledigt'" @click.stop="tapShop(r)"><v-icon :icon="r.state === 'open' ? 'mdi-bookmark-outline' : 'mdi-bookmark-check'" :color="r.state === 'open' ? undefined : 'primary'" size="22" /></button>
               <div class="row-main"><div class="row-name">{{ r.text }}</div></div>
               <span class="row-amount">{{ r.display }}</span>
-              <button class="row-more" aria-label="Entfernen" @click.stop="deleteFree(r)"><v-icon icon="mdi-close" size="18" /></button>
             </div>
           </template>
 
@@ -530,6 +532,7 @@ const sourceLabel = s => s.type === 'manual'
           <div class="flex-grow-1 min-w-0">
             <div class="sheet-title">{{ selected.name }}</div>
             <div class="sheet-place">
+              <span v-if="selected.isReminder" class="mr-1">Merkliste ·</span>
               <span class="store-dot mr-1" :style="{ background: storeInfo(selected.isFree ? selected.storeId : selected.store?.id)?.color ?? 'rgba(var(--v-theme-on-surface), 0.25)' }" />
               {{ selected.isFree ? placeLabel(selected.storeId, selected.sectionId) : placeLabel(selected.store?.id, selected.section?.id) }}
             </div>
@@ -588,7 +591,7 @@ const sourceLabel = s => s.type === 'manual'
             </button>
           </template>
           <template v-else>
-            <button class="action" @click="openPlace(selected)">
+            <button v-if="!selected.isReminder" class="action" @click="openPlace(selected)">
               <v-icon icon="mdi-store-marker-outline" /><span>Einsortieren …<small>Laden und Abschnitt wählen</small></span>
             </button>
             <div class="action-sep" />
@@ -669,7 +672,6 @@ const sourceLabel = s => s.type === 'manual'
 .row-sub { font-size: 0.78rem; color: rgb(var(--v-theme-warning)); margin-top: 1px; }
 .row-amount { font-size: 0.9rem; color: rgba(var(--v-theme-on-surface), 0.55); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .target-list { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.row-more { display: flex; padding: 6px; border: 0; background: none; border-radius: 50%; color: rgba(var(--v-theme-on-surface), 0.35); cursor: pointer; }
 .row.checked .row-name { text-decoration: line-through; color: rgba(var(--v-theme-on-surface), 0.4); }
 .row.checked .row-amount { opacity: 0.5; }
 .tag { font-size: 0.65rem; font-weight: 600; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), 0.1); border-radius: 6px; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }

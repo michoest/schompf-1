@@ -3,6 +3,7 @@
 # Voraussetzung: lokaler main ist nach origin gepusht.
 set -euo pipefail
 
+bash "$(dirname "$0")/check.sh"
 git fetch -q origin
 if [ "$(git rev-parse main)" != "$(git rev-parse origin/main)" ]; then
   echo "main ist nicht synchron mit origin/main – erst pushen." >&2

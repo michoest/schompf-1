@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+bash scripts/check.sh
 git fetch -q origin
 if [ "$(git rev-parse dev)" != "$(git rev-parse origin/dev)" ]; then
   echo "dev ist nicht synchron mit origin/dev – erst pushen." >&2
