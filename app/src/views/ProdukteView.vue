@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { useAppStore, useDataStore } from '@/stores'
+import NativeSelect from '@/components/NativeSelect.vue'
 
 const appStore = useAppStore()
 const data = useDataStore()
@@ -117,18 +118,18 @@ async function remove() {
         <v-card-text>
           <v-text-field v-model="form.name" label="Name" />
           <div class="text-overline mt-1">Einkaufen</div>
-          <v-select v-model="form.storeId" :items="data.stores" item-title="name" item-value="id" label="Laden" clearable @update:model-value="onStoreChange" />
-          <v-select v-model="form.sectionId" :items="sectionsOf(form.storeId)" item-title="name" item-value="id" label="Abschnitt" clearable :disabled="!form.storeId" />
-          <v-select v-model="form.fallbackStoreId" :items="fallbackItems" item-title="name" item-value="id" label="Ausweichladen (gibt's dort nicht)" clearable />
+          <NativeSelect v-model="form.storeId" :items="data.stores" item-title="name" item-value="id" label="Laden" clearable @update:model-value="onStoreChange" />
+          <NativeSelect v-model="form.sectionId" :items="sectionsOf(form.storeId)" item-title="name" item-value="id" label="Abschnitt" clearable :disabled="!form.storeId" />
+          <NativeSelect v-model="form.fallbackStoreId" :items="fallbackItems" item-title="name" item-value="id" label="Ausweichladen (gibt's dort nicht)" clearable />
           <div class="text-overline">Zuhause</div>
-          <v-select v-model="form.storageLocationId" :items="data.structure?.storageLocations ?? []" item-title="name" item-value="id" label="Aufbewahrung" clearable />
+          <NativeSelect v-model="form.storageLocationId" :items="data.structure?.storageLocations ?? []" item-title="name" item-value="id" label="Aufbewahrung" clearable />
           <v-switch v-model="form.isStaple" label="Grundvorrat (haben wir eigentlich immer)" color="primary" hide-details class="mb-2" />
           <v-text-field v-model="form.shelfLifeDays" label="Haltbarkeit in Tagen (nur wenn kurz)" inputmode="numeric"
             hint="0 = frisch, erst am Tag selbst kaufen · leer = hält länger" persistent-hint />
           <div class="text-overline">Einordnung</div>
-          <v-select v-model="form.groupId" :items="data.groups" item-title="name" item-value="id" label="Warengruppe" clearable
+          <NativeSelect v-model="form.groupId" :items="data.groups" item-title="name" item-value="id" label="Warengruppe" clearable
             :hint="form.id ? '' : 'Schlägt Laden, Abschnitt und Aufbewahrung vor'" persistent-hint @update:model-value="onGroupChange" />
-          <v-select v-model="form.unit" :items="data.units" item-title="singular" item-value="code" label="Übliche Einheit" class="mt-2" />
+          <NativeSelect v-model="form.unit" :items="data.units" item-title="singular" item-value="code" label="Übliche Einheit" class="mt-2" />
           <p v-if="form.usedIn" class="text-caption text-medium-emphasis mt-2">In {{ form.usedIn }} Gericht(en) verwendet.</p>
         </v-card-text>
         <v-card-actions>

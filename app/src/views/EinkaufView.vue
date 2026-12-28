@@ -6,6 +6,7 @@ import { useAppStore, useDataStore } from '@/stores'
 import { useLiveStore } from '@/stores/live'
 import { shortDate, formatAmount, formatNumber, parseNumber, planCoverage } from '@/utils/format'
 import TripDialog from '@/components/TripDialog.vue'
+import NativeSelect from '@/components/NativeSelect.vue'
 
 const appStore = useAppStore()
 const data = useDataStore()
@@ -548,8 +549,8 @@ const sourceLabel = s => s.type === 'manual'
             <div v-if="selected.updatedBy" class="source text-medium-emphasis">Zuletzt geändert von {{ selected.updatedBy }}</div>
           </div>
           <div class="sheet-block d-flex align-center ga-2">
-            <v-text-field v-model="amountInput" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="max-width: 100px" />
-            <v-select v-model="unitInput" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 130px" />
+            <v-text-field v-model="amountInput" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="flex: 0 0 90px" />
+            <NativeSelect v-model="unitInput" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 130px" />
             <v-btn variant="tonal" color="primary" @click="saveAmount">Setzen</v-btn>
             <v-btn v-if="selected.override" variant="text" size="small" @click="sheetAction({ amount: null })">Plan</v-btn>
           </div>
@@ -558,8 +559,8 @@ const sourceLabel = s => s.type === 'manual'
         <div v-else class="sheet-block">
           <v-text-field v-model="freeText" placeholder="Artikel" density="compact" hide-details class="mb-2" />
           <div class="d-flex align-center ga-2">
-            <v-text-field v-model="amountInput" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="max-width: 100px" />
-            <v-select v-model="unitInput" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 130px" />
+            <v-text-field v-model="amountInput" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="flex: 0 0 90px" />
+            <NativeSelect v-model="unitInput" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 130px" />
             <v-spacer />
             <v-btn variant="tonal" color="primary" @click="saveFree">Speichern</v-btn>
           </div>

@@ -4,6 +4,7 @@ import api from '@/services/api'
 import { useAppStore, useDataStore } from '@/stores'
 import { formatAmount, formatNumber, shortDate, includedOptionalIds } from '@/utils/format'
 import { renderRecipe } from '@/utils/recipe'
+import NativeSelect from '@/components/NativeSelect.vue'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -320,7 +321,7 @@ async function remove() {
           <v-divider class="my-4" />
           <div class="d-flex ga-3">
             <v-text-field v-model="date" type="date" label="Tag" hide-details density="comfortable" />
-            <v-select v-model="slotId" :items="data.slots" item-title="name" item-value="id" label="Mahlzeit" hide-details density="comfortable" />
+            <NativeSelect v-model="slotId" :items="data.slots" item-title="name" item-value="id" label="Mahlzeit" hide-details density="comfortable" />
           </div>
         </template>
       </v-card-text>

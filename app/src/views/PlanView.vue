@@ -8,6 +8,7 @@ import { useLiveStore } from '@/stores/live'
 import { addDays, today, mondayOf, longDate, shortDate, formatNumber, planCoverage } from '@/utils/format'
 import MealDialog from '@/components/MealDialog.vue'
 import TripDialog from '@/components/TripDialog.vue'
+import NativeSelect from '@/components/NativeSelect.vue'
 
 const router = useRouter()
 const appStore = useAppStore()
@@ -205,7 +206,7 @@ onMounted(async () => {
       <v-card title="Eigene Mahlzeit">
         <v-card-text>
           <v-text-field v-model="customName" label="Name" placeholder="z.B. Kaffee & Kuchen" autofocus @keydown.enter="confirmCustom" />
-          <v-select v-model="customPosition" :items="positions" label="Wann?" />
+          <NativeSelect v-model="customPosition" :items="positions" label="Wann?" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />

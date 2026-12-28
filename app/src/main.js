@@ -18,14 +18,6 @@ app.use(vuetify)
 
 app.mount('#app')
 
-// Auswahlfelder (v-select) haben ein verstecktes Texteingabefeld, das beim Antippen den Fokus bekommt.
-// Safari auf dem iPhone blendet dafür seine Eingabeleiste ein und verschiebt die Ansicht – danach liegen
-// Menüs sichtbar an einer Stelle, Tippen trifft aber versetzt (falscher Eintrag). Schreibgeschützt passiert das nicht.
-document.addEventListener('touchstart', e => {
-  const field = e.target instanceof Element && e.target.closest('.v-select')
-  field?.querySelector('input:not([readonly])')?.setAttribute('readonly', '')
-}, { capture: true, passive: true })
-
 // Service Worker: neue Version sofort übernehmen (Seite lädt dann neu) und beim Zurückkehren
 // in die App nach Updates schauen – sonst bleibt die installierte App auf alten Ständen hängen.
 const updateSW = registerSW({
