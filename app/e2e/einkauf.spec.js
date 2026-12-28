@@ -59,7 +59,8 @@ test('Merkliste: abhaken mit Rückgängig, Eintrag öffnet Details', async ({ pa
   await expect(page.getByText('Einsortieren …')).toHaveCount(0)
 })
 
-test('„Hinzufügen zu“ öffnen scrollt den Hintergrund nicht', async ({ page }) => {
+test('„Hinzufügen zu“ öffnen scrollt den Hintergrund nicht', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Mausrad gibt es in mobilem WebKit (Playwright) nicht')
   await openShopping(page)
   for (const t of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12']) await quickAdd(page, `Artikel ${t}`)
   const y0 = await page.evaluate(() => { window.scrollTo(0, 300); return window.scrollY })

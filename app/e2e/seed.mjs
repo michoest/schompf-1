@@ -36,6 +36,8 @@ export function seed(db) {
   product('Maten', 'g', markt, muese, kuehl);
   product('Salz', 'Stück', we, weRest, kammer, { is_staple: 1 });
   product('Mehl', 'g', we, weRest, kammer, { is_staple: 1 });
+  // genug Produkte, dass die Produktliste scrollt
+  for (let i = 1; i <= 30; i++) product(`Vorrat ${String(i).padStart(2, '0')}`, 'Stück', i % 2 ? we : markt, i % 2 ? weRest : muese, kammer);
 
   const nese = saveDish(db, {
     name: 'Ghetti Nese', servings: 2, status: 'active', ingredients: [
