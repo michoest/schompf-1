@@ -40,3 +40,7 @@ pnpm-debug.log*
 # PWA service worker
 sw.js
 workbox-*.js
+
+# Oberflächen-Tests
+app/test-results/
+app/playwright-report/

@@ -130,6 +130,8 @@ onUnmounted(() => {
 /* Titel etwas unterhalb des weichen Rands von iOS (nur wo es eine Statusleiste gibt) */
 :root { --top-inset: calc(env(safe-area-inset-top) * 1.2); }
 .safe-area-top { padding-top: var(--top-inset) !important; }
+/* Hinweise oben: unter der Titelzeile, nicht im Statusleisten-Bereich (Vuetify rechnet nur mit den 56 px der Leiste) */
+.v-snackbar.v-snackbar--top { margin-top: calc(8px + var(--top-inset)); }
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom) !important;
   height: calc(56px + env(safe-area-inset-bottom)) !important;

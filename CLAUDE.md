@@ -22,7 +22,9 @@ Anmerkungen der Nutzer: `scripts/pi.sh prod feedback` lesen, umsetzen, `scripts/
 - `npm run install:all` einmalig. Lokale DB: `npm run db:pull` (Kopie der Live-SQLite) oder im Ordner `api`: `npm run migrate -- --force` (frisch aus `api/data/db.json` + `api/data/migration/`).
   Danach Login lokal: `cd api && npm run data -- person Roßes` (falls nötig) und `npm run data -- code Roßes`.
 - `npm run dev` startet API (:3000) und App (:5173). Im Dev-Modus ist `VITE_API_URL` leer, die App ruft relativ `/api` auf und der Vite-Proxy leitet an `VITE_API_PROXY` weiter. Nach Ersetzen der DB-Datei die API neu starten.
-- Tests: `cd api && npm test` (node:test, In-Memory-SQLite). UI-Prüfung ad hoc mit Playwright (siehe `docs/naechste-schritte.md`).
+- Tests: `cd api && npm test` (node:test, In-Memory-SQLite). Oberflächen-Tests: `cd app && npm run test:e2e` (Playwright mit installiertem Chrome, iPhone-Größe; eigene Test-API `app/e2e/server.mjs` mit Beispieldaten aus `app/e2e/seed.mjs`, vor jedem Test zurückgesetzt).
+  Beide laufen vor jedem Deploy (`scripts/check.sh`); bei Rot wird nicht deployt. Zu jedem Bug zuerst einen Test, der ihn nachstellt.
+  iPhone-eigene Darstellung (Statusleiste, Tastatur) prüfen die Tests nicht – dafür kurz beim Nutzer nachfragen, worauf er schauen soll.
 - Produktions-Build nutzt `app/.env.production` (`VITE_API_URL=https://schompf-api.michoest.com`).
 - Datenwerkzeug (Gerichte als Datei exportieren/importieren, Übersicht, Anmerkungen, Codes): `api/scripts/schompf.js`, auf dem Pi per `scripts/pi.sh dev|prod <Befehl>`.
 
