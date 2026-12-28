@@ -118,10 +118,12 @@ onUnmounted(() => {
 .safe-area-bg {
   position: fixed; top: 0; left: 0; right: 0;
   height: env(safe-area-inset-top);
-  background: linear-gradient(120deg, #2563EB 0%, #4F46E5 100%);
+  background-color: #2563EB;
+  background-image: linear-gradient(120deg, #2563EB 0%, #4F46E5 100%);
   z-index: 1000;
 }
-.app-bar-gradient { background: linear-gradient(120deg, #2563EB 0%, #4F46E5 100%) !important; }
+/* Safari (iOS 26) nimmt die Hintergrundfarbe der Leiste oben für die Statusleiste; ein Verlauf ohne Farbe ergibt einen hellen Schleier */
+.app-bar-gradient { background-color: #2563EB !important; background-image: linear-gradient(120deg, #2563EB 0%, #4F46E5 100%) !important; }
 .app-background { background: linear-gradient(180deg, #F4F7FE 0%, #ECF1FB 100%); min-height: 100vh; }
 .bottom-nav { background: rgba(255, 255, 255, 0.92) !important; backdrop-filter: blur(12px); box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.06) !important; }
 .v-card { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(37, 99, 235, 0.04) !important; }

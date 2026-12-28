@@ -81,3 +81,11 @@ body {
 
 /* Bottom Sheets: kein eigener Rand/Schatten des Containers, bis an den unteren Bildschirmrand */
 .v-bottom-sheet > .v-bottom-sheet__content.v-overlay__content { box-shadow: none; background: transparent; bottom: 0; }
+
+/* Dialoge bleiben aus Statusleiste und Home-Leiste heraus (App läuft bis an den Rand, viewport-fit=cover) */
+.v-dialog:not(.v-dialog--fullscreen) > .v-overlay__content {
+  margin-top: calc(24px + env(safe-area-inset-top));
+  margin-bottom: calc(24px + env(safe-area-inset-bottom));
+  max-height: calc(100% - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.v-dialog--fullscreen > .v-overlay__content > .v-card { padding-top: env(safe-area-inset-top); }

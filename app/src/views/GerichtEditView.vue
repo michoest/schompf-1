@@ -116,10 +116,9 @@ async function remove() {
         <div v-for="(ing, i) in form.ingredients" :key="i" class="ingredient mb-3">
           <v-autocomplete v-model="ing.productName" :items="productItems" placeholder="Produkt" density="compact" hide-details class="mb-1" @update:model-value="onProductChosen(ing)" />
           <div class="d-flex align-center ga-2">
-            <v-text-field v-model="ing.amount" placeholder="Menge" inputmode="decimal" density="compact" hide-details style="max-width: 100px" />
-            <v-select v-model="ing.unit" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details style="max-width: 140px" />
-            <v-spacer />
-            <v-select v-model="ing.need" :items="needOptions" density="compact" hide-details class="need" />
+            <v-text-field v-model="ing.amount" placeholder="Menge" inputmode="decimal" density="compact" hide-details class="amount compact" />
+            <v-select v-model="ing.unit" :items="data.units" item-title="singular" item-value="code" density="compact" hide-details menu-icon="" class="shrink compact" />
+            <v-select v-model="ing.need" :items="needOptions" density="compact" hide-details menu-icon="" class="need shrink compact" />
             <v-btn icon="mdi-close" size="small" variant="text" @click="form.ingredients.splice(i, 1)" />
           </div>
         </div>
@@ -183,6 +182,10 @@ async function remove() {
 
 <style scoped>
 .ingredient { border-left: 3px solid rgba(var(--v-theme-primary), 0.3); padding-left: 8px; }
-.need { max-width: 120px; }
+.amount { flex: 0 0 76px; }
+.compact :deep(.v-field) { --v-field-padding-start: 10px; --v-field-padding-end: 10px; }
+.compact :deep(.v-field__append-inner) { display: none; }
+.shrink { flex: 1 1 0; min-width: 0; }
+.need { max-width: 150px; }
 .need :deep(.v-select__selection-text) { font-size: 0.8rem; }
 </style>
